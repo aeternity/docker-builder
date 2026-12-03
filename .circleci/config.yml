@@ -13,18 +13,21 @@ parameters:
   otp26:
     type: string
     default: "26.2.1"
+  otp28:
+    type: string
+    default: "28.5.0.9"
 
 executors:
   amd64:
     machine:
-      image: ubuntu-2004:current
+      image: ubuntu-2404:current
       docker_layer_caching: true
-    resource_class: xlarge
+    resource_class: large
   arm64:
     machine:
-      image: ubuntu-2004:current
+      image: ubuntu-2404:current
       docker_layer_caching: true
-    resource_class: arm.xlarge
+    resource_class: arm.large
 
 commands:
   build_and_push:
@@ -42,7 +45,7 @@ commands:
       - run:
           name: Build Docker image
           command: |
-            docker build -t << pipeline.parameters.docker_repo >>:<< parameters.tag >> \
+            docker build --provenance=false -t << pipeline.parameters.docker_repo >>:<< parameters.tag >> \
               --build-arg BUILD_OTP_VERSION=<< parameters.otp_version >> - < << parameters.dockerfile >>
       - run:
           name: Push Docker image to docker.io registry
@@ -123,11 +126,11 @@ workflows:
   commit:
     jobs:
       - build_and_push:
-          name: "build_2004_otp26_amd64"
+          name: "build_2204_otp28_amd64"
           platform: amd64
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: ci-focal-otp26-amd64-<< pipeline.git.branch >>
+          distro: "jammy"
+          otp_version: << pipeline.parameters.otp28 >>
+          tag: ci-jammy-otp28-amd64-<< pipeline.git.branch >>
           context: ae-dockerhub
           requires: []
           filters:
@@ -135,11 +138,11 @@ workflows:
               ignore: master
 
       - build_and_push:
-          name: "build_2004_otp26_arm64"
+          name: "build_2204_otp28_arm64"
           platform: arm64
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: ci-focal-otp26-arm64-<< pipeline.git.branch >>
+          distro: "jammy"
+          otp_version: << pipeline.parameters.otp28 >>
+          tag: ci-jammy-otp28-arm64-<< pipeline.git.branch >>
           context: ae-dockerhub
           requires: []
           filters:
@@ -147,151 +150,190 @@ workflows:
               ignore: master
 
       - docker_manifest:
-          name: "build_manifest_focal_otp26"
+          name: "build_manifest_jammy_otp28"
           manifest_list: >-
-            ci-focal-otp26-amd64-<< pipeline.git.branch >>
-            ci-focal-otp26-arm64-<< pipeline.git.branch >>
-          tag: ci-focal-otp26-<< pipeline.git.branch >>
+            ci-jammy-otp28-amd64-<< pipeline.git.branch >>
+            ci-jammy-otp28-arm64-<< pipeline.git.branch >>
+          tag: ci-jammy-otp28-<< pipeline.git.branch >>
           context: ae-dockerhub
           requires:
-            - build_2004_otp26_amd64
-            - build_2004_otp26_arm64
+            - build_2204_otp28_amd64
+            - build_2204_otp28_arm64
           filters:
             branches:
               ignore: master
 
-      - build_and_push:
-          name: "build_2004_otp25_amd64"
-          platform: amd64
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp25 >>
-          tag: ci-focal-otp25-amd64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+      # Older OTP / Ubuntu images are no longer built (the published tags stay on Docker Hub); kept for reference:
+#       - build_and_push:
+#           name: "build_2004_otp26_amd64"
+#           platform: amd64
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: ci-focal-otp26-amd64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
 
-      - build_and_push:
-          name: "build_2004_otp24_amd64"
-          platform: amd64
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp24 >>
-          tag: ci-focal-otp24-amd64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+#       - build_and_push:
+#           name: "build_2004_otp26_arm64"
+#           platform: arm64
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: ci-focal-otp26-arm64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
 
-      - build_and_push:
-          name: "build_2204_otp26_amd64"
-          platform: amd64
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: ci-jammy-otp26-amd64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+#       - docker_manifest:
+#           name: "build_manifest_focal_otp26"
+#           manifest_list: >-
+#             ci-focal-otp26-amd64-<< pipeline.git.branch >>
+#             ci-focal-otp26-arm64-<< pipeline.git.branch >>
+#           tag: ci-focal-otp26-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires:
+#             - build_2004_otp26_amd64
+#             - build_2004_otp26_arm64
+#           filters:
+#             branches:
+#               ignore: master
 
-      - build_and_push:
-          name: "build_2204_otp26_arm64"
-          platform: arm64
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: ci-jammy-otp26-arm64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+#       - build_and_push:
+#           name: "build_2004_otp25_amd64"
+#           platform: amd64
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp25 >>
+#           tag: ci-focal-otp25-amd64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
 
-      - docker_manifest:
-          name: "build_manifest_jammy_otp26"
-          manifest_list: >-
-            ci-jammy-otp26-amd64-<< pipeline.git.branch >>
-            ci-jammy-otp26-arm64-<< pipeline.git.branch >>
-          tag: ci-jammy-otp26-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires:
-            - build_2204_otp26_amd64
-            - build_2204_otp26_arm64
-          filters:
-            branches:
-              ignore: master
+#       - build_and_push:
+#           name: "build_2004_otp24_amd64"
+#           platform: amd64
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp24 >>
+#           tag: ci-focal-otp24-amd64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
 
-      - build_and_push:
-          name: "build_2204_otp25_amd64"
-          platform: amd64
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp25 >>
-          tag: ci-jammy-otp25-amd64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+#       - build_and_push:
+#           name: "build_2204_otp26_amd64"
+#           platform: amd64
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: ci-jammy-otp26-amd64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
 
-      - build_and_push:
-          name: "build_2204_otp24_amd64"
-          platform: amd64
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp24 >>
-          tag: ci-jammy-otp24-amd64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+#       - build_and_push:
+#           name: "build_2204_otp26_arm64"
+#           platform: arm64
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: ci-jammy-otp26-arm64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
 
-      - build_and_push:
-          name: "build_2404_otp26_amd64"
-          platform: amd64
-          distro: "noble"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: ci-noble-otp26-amd64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+#       - docker_manifest:
+#           name: "build_manifest_jammy_otp26"
+#           manifest_list: >-
+#             ci-jammy-otp26-amd64-<< pipeline.git.branch >>
+#             ci-jammy-otp26-arm64-<< pipeline.git.branch >>
+#           tag: ci-jammy-otp26-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires:
+#             - build_2204_otp26_amd64
+#             - build_2204_otp26_arm64
+#           filters:
+#             branches:
+#               ignore: master
 
-      - build_and_push:
-          name: "build_2404_otp26_arm64"
-          platform: arm64
-          distro: "noble"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: ci-noble-otp26-arm64-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              ignore: master
+#       - build_and_push:
+#           name: "build_2204_otp25_amd64"
+#           platform: amd64
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp25 >>
+#           tag: ci-jammy-otp25-amd64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
 
-      - docker_manifest:
-          name: "build_manifest_noble_otp26"
-          manifest_list: >-
-            ci-noble-otp26-amd64-<< pipeline.git.branch >>
-            ci-noble-otp26-arm64-<< pipeline.git.branch >>
-          tag: ci-noble-otp26-<< pipeline.git.branch >>
-          context: ae-dockerhub
-          requires:
-            - build_2404_otp26_amd64
-            - build_2404_otp26_arm64
-          filters:
-            branches:
-              ignore: master
+#       - build_and_push:
+#           name: "build_2204_otp24_amd64"
+#           platform: amd64
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp24 >>
+#           tag: ci-jammy-otp24-amd64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
+
+#       - build_and_push:
+#           name: "build_2404_otp26_amd64"
+#           platform: amd64
+#           distro: "noble"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: ci-noble-otp26-amd64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
+
+#       - build_and_push:
+#           name: "build_2404_otp26_arm64"
+#           platform: arm64
+#           distro: "noble"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: ci-noble-otp26-arm64-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               ignore: master
+
+#       - docker_manifest:
+#           name: "build_manifest_noble_otp26"
+#           manifest_list: >-
+#             ci-noble-otp26-amd64-<< pipeline.git.branch >>
+#             ci-noble-otp26-arm64-<< pipeline.git.branch >>
+#           tag: ci-noble-otp26-<< pipeline.git.branch >>
+#           context: ae-dockerhub
+#           requires:
+#             - build_2404_otp26_amd64
+#             - build_2404_otp26_arm64
+#           filters:
+#             branches:
+#               ignore: master
 
   release:
     jobs:
       - build_and_push:
+          name: "release_2204_otp28_amd64"
           platform: amd64
-          name: "release_2004_otp26_amd64"
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: "focal-otp26-amd64"
+          distro: "jammy"
+          otp_version: << pipeline.parameters.otp28 >>
+          tag: "jammy-otp28-amd64"
           context: ae-dockerhub
           requires: []
           filters:
@@ -299,11 +341,11 @@ workflows:
               only: master
 
       - build_and_push:
-          name: "release_2004_otp26_arm64"
+          name: "release_2204_otp28_arm64"
           platform: arm64
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: "focal-otp26-arm64"
+          distro: "jammy"
+          otp_version: << pipeline.parameters.otp28 >>
+          tag: "jammy-otp28-arm64"
           context: ae-dockerhub
           requires: []
           filters:
@@ -311,15 +353,15 @@ workflows:
               only: master
 
       - docker_manifest:
-          name: "release_manifest_focal_otp26"
+          name: "release_manifest_jammy_otp28"
           manifest_list: >-
-            focal-otp26-amd64
-            focal-otp26-arm64
-          tag: focal-otp26
+            jammy-otp28-amd64
+            jammy-otp28-arm64
+          tag: jammy-otp28
           context: ae-dockerhub
           requires:
-            - release_2004_otp26_amd64
-            - release_2004_otp26_arm64
+            - release_2204_otp28_amd64
+            - release_2204_otp28_arm64
           filters:
             branches:
               only: master
@@ -327,161 +369,214 @@ workflows:
       - docker_manifest:
           name: "release_manifest_latest"
           manifest_list: >-
-            focal-otp26-amd64
-            focal-otp26-arm64
+            jammy-otp28-amd64
+            jammy-otp28-arm64
           tag: latest
           context: ae-dockerhub
           requires:
-            - release_2004_otp26_amd64
-            - release_2004_otp26_arm64
+            - release_2204_otp28_amd64
+            - release_2204_otp28_arm64
           filters:
             branches:
               only: master
 
-      - build_and_push:
-          name: "release_2004_otp25"
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp25 >>
-          tag: "focal-otp25"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+      # Older OTP / Ubuntu images are no longer built (the published tags stay on Docker Hub); kept for reference:
+#       - build_and_push:
+#           platform: amd64
+#           name: "release_2004_otp26_amd64"
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: "focal-otp26-amd64"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
 
-      - build_and_push:
-          name: "release_2004_otp24"
-          distro: "focal"
-          otp_version: << pipeline.parameters.otp24 >>
-          tag: "focal-otp24"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+#       - build_and_push:
+#           name: "release_2004_otp26_arm64"
+#           platform: arm64
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: "focal-otp26-arm64"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
 
-      - build_and_push:
-          platform: amd64
-          name: "release_2204_otp26_amd64"
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: "jammy-otp26-amd64"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+#       - docker_manifest:
+#           name: "release_manifest_focal_otp26"
+#           manifest_list: >-
+#             focal-otp26-amd64
+#             focal-otp26-arm64
+#           tag: focal-otp26
+#           context: ae-dockerhub
+#           requires:
+#             - release_2004_otp26_amd64
+#             - release_2004_otp26_arm64
+#           filters:
+#             branches:
+#               only: master
 
-      - build_and_push:
-          name: "release_2204_otp26_arm64"
-          platform: arm64
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: "jammy-otp26-arm64"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+#       - docker_manifest:
+#           name: "release_manifest_latest"
+#           manifest_list: >-
+#             focal-otp26-amd64
+#             focal-otp26-arm64
+#           tag: latest
+#           context: ae-dockerhub
+#           requires:
+#             - release_2004_otp26_amd64
+#             - release_2004_otp26_arm64
+#           filters:
+#             branches:
+#               only: master
 
-      - docker_manifest:
-          name: "release_manifest_jammy_otp26"
-          manifest_list: >-
-            jammy-otp26-amd64
-            jammy-otp26-arm64
-          tag: jammy-otp26
-          context: ae-dockerhub
-          requires:
-            - release_2204_otp26_amd64
-            - release_2204_otp26_arm64
-          filters:
-            branches:
-              only: master
+#       - build_and_push:
+#           name: "release_2004_otp25"
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp25 >>
+#           tag: "focal-otp25"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
 
-      - docker_manifest:
-          name: "release_manifest_latest"
-          manifest_list: >-
-            jammy-otp26-amd64
-            jammy-otp26-arm64
-          tag: latest
-          context: ae-dockerhub
-          requires:
-            - release_2204_otp26_amd64
-            - release_2204_otp26_arm64
-          filters:
-            branches:
-              only: master
+#       - build_and_push:
+#           name: "release_2004_otp24"
+#           distro: "focal"
+#           otp_version: << pipeline.parameters.otp24 >>
+#           tag: "focal-otp24"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
 
-      - build_and_push:
-          name: "release_2204_otp25"
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp25 >>
-          tag: "jammy-otp25"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+#       - build_and_push:
+#           platform: amd64
+#           name: "release_2204_otp26_amd64"
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: "jammy-otp26-amd64"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
 
-      - build_and_push:
-          name: "release_2204_otp24"
-          distro: "jammy"
-          otp_version: << pipeline.parameters.otp24 >>
-          tag: "jammy-otp24"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+#       - build_and_push:
+#           name: "release_2204_otp26_arm64"
+#           platform: arm64
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: "jammy-otp26-arm64"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
 
-      - build_and_push:
-          platform: amd64
-          name: "release_2404_otp26_amd64"
-          distro: "noble"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: "noble-otp26-amd64"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+#       - docker_manifest:
+#           name: "release_manifest_jammy_otp26"
+#           manifest_list: >-
+#             jammy-otp26-amd64
+#             jammy-otp26-arm64
+#           tag: jammy-otp26
+#           context: ae-dockerhub
+#           requires:
+#             - release_2204_otp26_amd64
+#             - release_2204_otp26_arm64
+#           filters:
+#             branches:
+#               only: master
 
-      - build_and_push:
-          name: "release_2404_otp26_arm64"
-          platform: arm64
-          distro: "noble"
-          otp_version: << pipeline.parameters.otp26 >>
-          tag: "noble-otp26-arm64"
-          context: ae-dockerhub
-          requires: []
-          filters:
-            branches:
-              only: master
+#       - docker_manifest:
+#           name: "release_manifest_latest"
+#           manifest_list: >-
+#             jammy-otp26-amd64
+#             jammy-otp26-arm64
+#           tag: latest
+#           context: ae-dockerhub
+#           requires:
+#             - release_2204_otp26_amd64
+#             - release_2204_otp26_arm64
+#           filters:
+#             branches:
+#               only: master
 
-      - docker_manifest:
-          name: "release_manifest_noble_otp26"
-          manifest_list: >-
-            noble-otp26-amd64
-            noble-otp26-arm64
-          tag: noble-otp26
-          context: ae-dockerhub
-          requires:
-            - release_2404_otp26_amd64
-            - release_2404_otp26_arm64
-          filters:
-            branches:
-              only: master
+#       - build_and_push:
+#           name: "release_2204_otp25"
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp25 >>
+#           tag: "jammy-otp25"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
 
-      - docker_manifest:
-          name: "release_manifest_latest"
-          manifest_list: >-
-            noble-otp26-amd64
-            noble-otp26-arm64
-          tag: latest
-          context: ae-dockerhub
-          requires:
-            - release_2404_otp26_amd64
-            - release_2404_otp26_arm64
-          filters:
-            branches:
-              only: master
+#       - build_and_push:
+#           name: "release_2204_otp24"
+#           distro: "jammy"
+#           otp_version: << pipeline.parameters.otp24 >>
+#           tag: "jammy-otp24"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
+
+#       - build_and_push:
+#           platform: amd64
+#           name: "release_2404_otp26_amd64"
+#           distro: "noble"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: "noble-otp26-amd64"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
+
+#       - build_and_push:
+#           name: "release_2404_otp26_arm64"
+#           platform: arm64
+#           distro: "noble"
+#           otp_version: << pipeline.parameters.otp26 >>
+#           tag: "noble-otp26-arm64"
+#           context: ae-dockerhub
+#           requires: []
+#           filters:
+#             branches:
+#               only: master
+
+#       - docker_manifest:
+#           name: "release_manifest_noble_otp26"
+#           manifest_list: >-
+#             noble-otp26-amd64
+#             noble-otp26-arm64
+#           tag: noble-otp26
+#           context: ae-dockerhub
+#           requires:
+#             - release_2404_otp26_amd64
+#             - release_2404_otp26_arm64
+#           filters:
+#             branches:
+#               only: master
+
+#       - docker_manifest:
+#           name: "release_manifest_latest"
+#           manifest_list: >-
+#             noble-otp26-amd64
+#             noble-otp26-arm64
+#           tag: latest
+#           context: ae-dockerhub
+#           requires:
+#             - release_2404_otp26_amd64
+#             - release_2404_otp26_arm64
+#           filters:
+#             branches:
+#               only: master

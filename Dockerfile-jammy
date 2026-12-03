@@ -30,7 +30,10 @@ RUN apt-get -qq update \
         libncurses5 \
     && rm -rf /var/lib/apt/lists/*
 
-ARG BUILD_OTP_VERSION="26.2.1"
+# Add non-root user in case some app won't run as root
+RUN useradd --shell /bin/bash builder --create-home
+
+ARG BUILD_OTP_VERSION="28.5.0.9"
 ENV OTP_VERSION=$BUILD_OTP_VERSION
 RUN OTP_DOWNLOAD_URL="https://github.com/erlang/otp/archive/OTP-${OTP_VERSION}.tar.gz" \
     && curl -fsSL -o otp-src.tar.gz "$OTP_DOWNLOAD_URL" \
@@ -38,7 +41,8 @@ RUN OTP_DOWNLOAD_URL="https://github.com/erlang/otp/archive/OTP-${OTP_VERSION}.t
     && tar -zxf otp-src.tar.gz -C otp-src --strip-components=1 \
     && cd otp-src \
     && export ERL_TOP=`pwd` \
-    && ./otp_build autoconf && ./configure && make -j$(nproc) && make install
+    && ./otp_build autoconf && ./configure && make -j$(nproc) && make install \
+    && chown -R builder:builder /usr/local/lib/erlang/lib
 
 ENV PORTABLE=1
 ENV ROCKSDB_VERSION=7.10.2
@@ -52,10 +56,10 @@ RUN set -xe \
     && cd rocksdb-src \
     && make shared_lib && make install-shared && ldconfig
 
-ENV REBAR3_VERSION="3.24.0"
+ENV REBAR3_VERSION="3.28.0"
 RUN set -xe \
     && REBAR3_DOWNLOAD_URL="https://github.com/erlang/rebar3/archive/${REBAR3_VERSION}.tar.gz" \
-    && REBAR3_DOWNLOAD_SHA256="391b0eaa2825bb427fef1e55a0d166493059175f57a33b00346b84a20398216c" \
+    && REBAR3_DOWNLOAD_SHA256="4a8bdd1fc845742833988db73012b232a3e9fd048011189ae9e0cecf70bdb7a2" \
     && mkdir -p /usr/src/rebar3-src \
     && curl -fSL -o rebar3-src.tar.gz "$REBAR3_DOWNLOAD_URL" \
     && echo "$REBAR3_DOWNLOAD_SHA256 rebar3-src.tar.gz" | sha256sum -c - \
@@ -65,8 +69,5 @@ RUN set -xe \
     && HOME=$PWD ./bootstrap \
     && install -v ./rebar3 /usr/local/bin/ \
     && rm -rf /usr/src/rebar3-src
-
-# Add non-root user in case some app won't run as root
-RUN useradd --shell /bin/bash builder --create-home
 
 ENV SHELL=/bin/bash
