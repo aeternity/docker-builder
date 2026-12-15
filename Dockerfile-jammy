@@ -44,6 +44,19 @@ RUN OTP_DOWNLOAD_URL="https://github.com/erlang/otp/archive/OTP-${OTP_VERSION}.t
     && ./otp_build autoconf && ./configure && make -j$(nproc) && make install \
     && chown -R builder:builder /usr/local/lib/erlang/lib
 
+# OTP 28 cannot load the beams of the old Sophia compiler escripts used by the node tests
+ARG LEGACY_OTP_VERSION="26.2.5.21"
+RUN OTP_DOWNLOAD_URL="https://github.com/erlang/otp/archive/OTP-${LEGACY_OTP_VERSION}.tar.gz" \
+    && curl -fsSL -o otp-legacy-src.tar.gz "$OTP_DOWNLOAD_URL" \
+    && mkdir otp-legacy-src \
+    && tar -zxf otp-legacy-src.tar.gz -C otp-legacy-src --strip-components=1 \
+    && cd otp-legacy-src \
+    && export ERL_TOP=`pwd` \
+    && ./otp_build autoconf && ./configure --prefix=/opt/otp-legacy --without-wx --without-debugger --without-observer --without-et \
+    && make -j$(nproc) && make install \
+    && cd .. && rm -rf otp-legacy-src otp-legacy-src.tar.gz
+ENV LEGACY_ESCRIPT=/opt/otp-legacy/bin/escript
+
 ENV PORTABLE=1
 ENV ROCKSDB_VERSION=7.10.2
 RUN set -xe \
